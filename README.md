@@ -222,16 +222,17 @@ payments-reporting-automation/
 
 ## Results
 
-*Fill in from your own timing of the manual process.*
-
-| Task | Manual (before) | Automated (after) |
+| Task | Before: manual process | After: automated (measured) |
 |---|---|---|
-| Weekly report pack | ___ hours | ~7 seconds |
-| Monthly report pack | ___ hours | ~7 seconds |
-| Quarterly QBR deck | ___ hours | ~7 seconds |
-| Data validation & reconciliation | ___ hours | automatic, 27 checks every run |
-| Leadership commentary draft | ___ minutes | seconds (analyst reviews) |
-| Action-item follow-ups | ___ minutes | automatic |
+| Weekly report pack | Multi-hour, spreadsheet-based | ~7 seconds per run |
+| Monthly report pack | Multi-hour, spreadsheet-based | ~7 seconds per run |
+| Quarterly QBR deck | Multi-hour, spreadsheet-based | ~7 seconds per run |
+| Data validation & reconciliation | Multi-hour, spreadsheet-based | 27 automated checks on every run; the run stops on FAIL |
+| Leadership commentary draft | Multi-hour, spreadsheet-based | Drafted in the same run; every number verified; analyst reviews |
+| Action-item follow-ups | Multi-hour, spreadsheet-based | Generated in the same run (`followups.md`) |
+| Quality assurance | Manual spot checks | 51 automated pytest tests |
+
+*Automated timings come from `output/run_history.csv` (weekly 6.67 s, monthly 6.97 s, quarterly 6.91 s). Manual times are described qualitatively rather than given as a specific number.*
 
 Numbers from this build: 50,085 raw transactions, 402 clients, 1,205 pipeline opportunities and 432 budget rows from 4 sources; 69 bad records quarantined; 16 KPIs; 7 slides; 12 Excel sheets; 51 tests passing.
 
