@@ -1,0 +1,22 @@
+# Secrets
+.env
+
+# Virtual environment
+.venv/
+
+# Generated outputs and databases
+output/
+*.db
+data/payments.db
+data/sales_pipeline.csv
+data/finance_budget.xlsx
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Office lock files / OS files
+~$*
+Thumbs.db
+.DS_Store

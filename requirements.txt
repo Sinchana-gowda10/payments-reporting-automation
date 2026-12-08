@@ -1,0 +1,24 @@
+# --- Data handling ---
+pandas>=2.2
+numpy>=1.26
+SQLAlchemy>=2.0          # one interface for SQLite (default) and MySQL (optional)
+PyMySQL>=1.1             # only used if DB_URL in .env points at MySQL
+
+# --- Excel ---
+openpyxl>=3.1            # reads Excel inputs (finance_budget.xlsx, action_tracker.xlsx)
+XlsxWriter>=3.2          # writes formatted Excel reports
+
+# --- Charts, dashboard, deck ---
+plotly>=6.0
+kaleido>=1.0             # exports Plotly charts to PNG for the deck
+python-pptx>=1.0
+
+# --- Config & secrets ---
+PyYAML>=6.0
+python-dotenv>=1.0
+
+# --- Generative AI ---
+anthropic>=0.70          # Claude API (optional at runtime: falls back to rules if no key)
+
+# --- Testing ---
+pytest>=8.0

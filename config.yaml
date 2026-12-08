@@ -1,0 +1,85 @@
+# =====================================================================
+# config.yaml — the single place to tune the reporting tool.
+# Business users / analysts can change thresholds here without touching code.
+# =====================================================================
+
+project:
+  name: "Payments Business Management Reporting"
+  disclaimer: "SYNTHETIC DATA — for demonstration only. No real clients or institutions."
+  footnote: "Source: synthetic data; as of {as_of}"
+
+# ---------- File locations (relative to the project folder) ----------
+paths:
+  data_dir: "data"
+  sqlite_db: "data/payments.db"
+  pipeline_csv: "data/sales_pipeline.csv"
+  finance_xlsx: "data/finance_budget.xlsx"
+  tracker_xlsx: "data/action_tracker.xlsx"
+  sql_dir: "sql"
+  prompts_dir: "prompts"
+  output_dir: "output"
+
+# ---------- Synthetic data generation ----------
+data_generation:
+  seed: 42                    # fixed seed => same data every time (reproducible)
+  start_month: "2025-06-01"   # 18 months: Jun 2025 – Nov 2026
+  months: 18
+  n_clients: 400
+  n_transactions: 50000
+  n_opportunities: 1200
+
+# ---------- Reporting cadences ----------
+# A cadence defines the reporting window ending on --as-of, and what it is compared to.
+cadences:
+  weekly:
+    window: "week"            # Mon–Sun ending on as-of
+    compare_to: ["prior_period", "same_period_last_year"]
+  monthly:
+    window: "month"
+    compare_to: ["prior_period", "same_period_last_year"]
+  quarterly:
+    window: "quarter"
+    compare_to: ["prior_period", "same_period_last_year"]
+default_as_of: "2026-11-30"
+
+# ---------- Data validation ----------
+validation:
+  # Reconciliation: transaction fee revenue vs finance-ledger actual revenue,
+  # by month x segment. Two-tier thresholds (absolute % variance):
+  reconciliation_warn_pct: 1.0    # > 1%  => WARN
+  reconciliation_fail_pct: 5.0    # > 5%  => FAIL (stops the run unless --force)
+  # Outliers: values beyond Q3 + k*IQR are flagged (WARN, not removed)
+  outlier_iqr_k: 3.0
+  # Data-quality checks: share of bad rows above which a WARN becomes a FAIL
+  max_bad_row_pct_warn: 0.0       # any bad rows => at least WARN
+  max_bad_row_pct_fail: 2.0       # more than 2% bad rows => FAIL
+
+# ---------- KPI presentation ----------
+kpis:
+  top_n_clients: 10
+  budget_tolerance_pct: 2.0       # within ±2% of budget counts as "on plan" (amber)
+
+# ---------- Action tracker ----------
+tracker:
+  due_soon_days: 7                # "due this week" window
+
+# ---------- Generative AI ----------
+ai:
+  provider: "anthropic"
+  model: "claude-opus-5-5"
+  prompt_file: "prompts/commentary_v1.md"
+  max_tokens: 4000
+  # Numbers in AI text may differ from KPI values by rounding only:
+  number_match_tolerance_pct: 0.6
+  review_label: "AI-drafted – requires analyst review"
+
+# ---------- Look & feel (used by Excel, dashboard and deck) ----------
+brand:
+  font: "Calibri"
+  primary: "#0B3D63"     # deep navy
+  secondary: "#1F77B4"
+  accent: "#F2A900"      # amber
+  positive: "#1A7F37"    # green
+  negative: "#C62828"    # red
+  neutral: "#6B7280"     # grey
+  light_bg: "#F4F6F8"
