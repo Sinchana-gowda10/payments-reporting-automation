@@ -39,8 +39,8 @@ from src.report_excel import write_management_report
 from src.run_logger import append_run_history, git_commit_hash, setup_logging
 from src.tracker import run_tracker
 from src.transform import build_reporting_model, publish_curated
-from src.validation import (ValidationFailed, enforce_gate, reconcile, run_quality_checks,
-                            sql_tie_out, write_validation_report)
+from src.validation import (ValidationFailed, enforce_gate, freshness_check, reconcile,
+                            run_quality_checks, sql_tie_out, write_validation_report)
 
 log = logging.getLogger("run_report")
 
@@ -88,6 +88,7 @@ def run(period: str, as_of: str, force: bool = False, cfg: dict | None = None,
     sql_total = run_sql(engine, "monthly_revenue_by_segment_product", end=end)["fee_revenue"].sum()
     pandas_total = model["txn"].loc[model["txn"]["txn_date"] <= p.as_of, "fee_revenue"].sum()
     v.results.append(sql_tie_out(float(sql_total), float(pandas_total)))
+    v.results.append(freshness_check(model["txn"]["txn_date"].max(), p.current.start, p.current.end))
     write_validation_report(v, out / "validation_report.xlsx", run_info)
 
     record = {"run_id": p.run_id, "run_started": started.isoformat(timespec="seconds"), "period": period,

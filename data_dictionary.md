@@ -159,6 +159,7 @@ budget exists `budget`, `vs_budget` ($) and `vs_budget_pct`. For **% KPIs**, cha
 | REC-01 | txn vs ledger | Fee revenue by **month × segment** (closed months only): ≤1% PASS, 1–5% **WARN**, >5% **FAIL** | WARN → reported; FAIL → run stops unless `--force` |
 | REC-02 | txn vs ledger | Control total across all closed months | same thresholds |
 | CTL-02 | curated layer | SQL total = pandas total (±$0.01) | FAIL |
+| CTL-03 | transactions | Data freshness: latest transaction date vs the reporting window | FAIL if no data in the window (stops a scheduled run publishing a $0 pack); WARN if partial |
 
 Status per data-quality check: PASS if 0 rows flagged; WARN if ≤ 2% of rows (config
 `validation.max_bad_row_pct_fail`); FAIL above that.

@@ -355,6 +355,26 @@ def sql_tie_out(sql_total: float, pandas_total: float, tolerance: float = 0.01) 
                        details=f"SQL ${sql_total:,.2f} vs pandas ${pandas_total:,.2f}")
 
 
+def freshness_check(latest_txn_date, window_start, window_end) -> CheckResult:
+    """Is the source loaded up to the reporting date? Protects scheduled runs from
+    publishing a '$0 revenue' pack when the upstream extract has not landed yet.
+      FAIL: no transactions at all in the reporting window
+      WARN: data stops before the window ends (partial period)"""
+    latest = pd.Timestamp(latest_txn_date).normalize()
+    start, end = pd.Timestamp(window_start), pd.Timestamp(window_end)
+    if latest < start:
+        status, action = FAIL, "Run stops — load the latest extract or choose an earlier --as-of"
+    elif latest < end:
+        status, action = WARN, "Partial period — figures cover data up to the latest load only"
+    else:
+        status, action = PASS, "None needed"
+    days_missing = max(0, (end - latest).days)
+    return CheckResult("CTL-03", "Control", "transactions", "Data freshness: source loaded up to the as-of date",
+                       1, int(status != PASS), status, action,
+                       details=f"latest transaction {latest:%Y-%m-%d}; window {start:%Y-%m-%d} to "
+                               f"{end:%Y-%m-%d}; {days_missing} day(s) missing")
+
+
 # ----------------------------------------------------------------------------------
 # 3. Gate + report
 # ----------------------------------------------------------------------------------

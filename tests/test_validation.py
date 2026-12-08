@@ -1,7 +1,7 @@
 """Data-quality checks: every injected problem must be caught and handled correctly."""
 import pytest
 
-from src.validation import FAIL, PASS, WARN, dq_status, run_quality_checks
+from src.validation import FAIL, PASS, WARN, dq_status, freshness_check, run_quality_checks
 
 
 def _check(outcome, check_id):
@@ -49,3 +49,13 @@ def test_record_count_balance_and_overall_status(raw_sources, cfg, today):
 @pytest.mark.parametrize("flagged,total,expected", [(0, 1000, PASS), (5, 1000, WARN), (30, 1000, FAIL)])
 def test_dq_status_thresholds(flagged, total, expected):
     assert dq_status(flagged, total, fail_pct=2.0) == expected
+
+
+@pytest.mark.parametrize("latest,expected", [
+    ("2026-11-30", PASS),     # loaded through the as-of date
+    ("2026-11-27", WARN),     # partial week: last 3 days not loaded yet
+    ("2026-11-20", FAIL),     # nothing in the window -> would publish a $0 pack
+])
+def test_freshness_check_protects_scheduled_runs(latest, expected):
+    chk = freshness_check(latest, "2026-11-24", "2026-11-30")
+    assert chk.check_id == "CTL-03" and chk.status == expected
