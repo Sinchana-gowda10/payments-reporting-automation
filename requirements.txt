@@ -1,7 +1,10 @@
-# --- Data handling ---
-pandas>=2.2
-numpy>=1.26
-SQLAlchemy>=2.0          # one interface for SQLite (default) and MySQL (optional)
+﻿# --- Data handling ---
+# pandas and SQLAlchemy are pinned to established releases: on the development machine a
+# Windows Application Control policy blocked compiled files in newer wheels (pandas 3.1.2,
+# SQLAlchemy 2.1.10). These versions load fine.
+pandas==2.2.3
+numpy==2.1.3             # matches pandas 2.2.3 (newer numpy triggers deprecation warnings)
+SQLAlchemy==2.0.36       # one interface for SQLite (default) and MySQL (optional)
 PyMySQL>=1.1             # only used if DB_URL in .env points at MySQL
 
 # --- Excel ---
