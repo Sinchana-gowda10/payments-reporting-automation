@@ -78,3 +78,39 @@ def make_cube(rows):
     """rows: list of (month, segment, txn_revenue, ledger_actual) -> reconciliation cube."""
     return pd.DataFrame([{"month": pd.Timestamp(m), "segment": s, "product": "ACH",
                           "txn_revenue": t, "actual_revenue": a} for m, s, t, a in rows])
+
+
+@pytest.fixture()
+def tiny_model():
+    clients = pd.DataFrame({"client_id": ["A", "B"], "client_name": ["A Co", "B Co"],
+                            "segment": ["Corporate", "Middle Market"], "region": ["North", "South"],
+                            "onboard_date": pd.to_datetime(["2020-01-01", "2026-11-10"])})
+    rows = [  # date, client, product, fee
+        ("2025-11-15", "A", "ACH", 1000.0),                       # last year
+        ("2026-10-15", "A", "ACH", 1100.0),                       # prior month
+        ("2026-11-05", "A", "ACH", 1050.0),                       # current month
+        ("2026-11-12", "B", "Real-Time Payments", 450.0),         # current month
+    ]
+    txn = pd.DataFrame(rows, columns=["txn_date", "client_id", "product", "fee_revenue"])
+    txn["txn_date"] = pd.to_datetime(txn["txn_date"])
+    txn = txn.merge(clients, on="client_id")
+    txn["volume_count"], txn["volume_value"] = 10, 1000.0
+    cube = pd.DataFrame({
+        "month": pd.to_datetime(["2026-11-01", "2026-11-01", "2026-10-01", "2025-11-01"]),
+        "segment": ["Corporate", "Middle Market", "Corporate", "Corporate"],
+        "product": ["ACH", "Real-Time Payments", "ACH", "ACH"],
+        "budget_revenue": [1200.0, 300.0, 1000.0, 900.0],
+        "budget_expense": [600.0, 150.0, 500.0, 450.0],
+        "actual_expense": [700.0, 200.0, 550.0, 500.0],
+        "txn_revenue": [1050.0, 450.0, 1100.0, 1000.0],
+        "actual_revenue": [1050.0, 450.0, 1100.0, 1000.0],
+        "volume_count": 0, "volume_value": 0.0})
+    pipeline = pd.DataFrame({
+        "opportunity_id": ["O1", "O2", "O3", "O4"], "client_id": ["A", "A", "B", "B"],
+        "product": ["ACH", "Wires", "Real-Time Payments", "ACH"],
+        "stage": ["Won", "Lost", "Won", "Proposal"],
+        "expected_revenue": [100_000.0, 50_000.0, 200_000.0, 400_000.0],
+        "created_date": pd.to_datetime(["2026-08-01"] * 4),
+        "close_date": pd.to_datetime(["2026-11-03", "2026-11-20", "2026-11-25", "2027-02-01"])})
+    return {"txn": txn, "clients": clients, "cube": cube, "pipeline": pipeline}
+
