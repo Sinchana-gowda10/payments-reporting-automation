@@ -224,13 +224,13 @@ payments-reporting-automation/
 
 | Task | Before: manual process | After: automated (measured) |
 |---|---|---|
-| Weekly report pack | Multi-hour, spreadsheet-based | ~7 seconds per run |
-| Monthly report pack | Multi-hour, spreadsheet-based | ~7 seconds per run |
-| Quarterly QBR deck | Multi-hour, spreadsheet-based | ~7 seconds per run |
-| Data validation & reconciliation | Multi-hour, spreadsheet-based | 27 automated checks on every run; the run stops on FAIL |
-| Leadership commentary draft | Multi-hour, spreadsheet-based | Drafted in the same run; every number verified; analyst reviews |
-| Action-item follow-ups | Multi-hour, spreadsheet-based | Generated in the same run (`followups.md`) |
-| Quality assurance | Manual spot checks | 51 automated pytest tests |
+| Weekly report pack | Manual, multi-hour spreadsheet process | ~7 seconds per run |
+| Monthly report pack | Manual, multi-hour spreadsheet process | ~7 seconds per run |
+| Quarterly QBR deck | Manual, multi-hour spreadsheet process | ~7 seconds per run |
+| Data validation & reconciliation | Manual, multi-hour spreadsheet process | 27 automated checks on every run; the run stops on FAIL |
+| Leadership commentary draft | Manual, multi-hour spreadsheet process | Drafted in the same run; every number verified; analyst reviews |
+| Action-item follow-ups | Manual, multi-hour spreadsheet process | Generated in the same run (`followups.md`) |
+| Quality assurance | Manual, multi-hour spreadsheet process | 51 automated pytest tests |
 
 *Automated timings come from `output/run_history.csv` (weekly 6.67 s, monthly 6.97 s, quarterly 6.91 s). Manual times are described qualitatively rather than given as a specific number.*
 
