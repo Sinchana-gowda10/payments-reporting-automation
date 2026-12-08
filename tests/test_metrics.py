@@ -1,4 +1,4 @@
-﻿"""KPI maths: growth, vs-budget variance, pro-rating, growth contribution, pipeline, margin."""
+"""KPI maths: growth, vs-budget variance, pro-rating, growth contribution, pipeline, margin."""
 import pandas as pd
 import pytest
 

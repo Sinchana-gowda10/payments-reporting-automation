@@ -35,10 +35,11 @@ log = logging.getLogger(__name__)
 # ----------------------------------------------------------------------------------
 # Formatting helpers (shared with the deck/Excel so numbers look identical everywhere)
 # ----------------------------------------------------------------------------------
-def fmt_money(x: float | None, decimals: int = 2) -> str:
+def fmt_money(x: float | None, decimals: int = 2, signed: bool = False) -> str:
+    """$11.00M / $250K / $950; signed=True adds '+' to positives (for variances)."""
     if x is None or pd.isna(x):
         return "n/a"
-    sign = "-" if x < 0 else ""
+    sign = "-" if x < 0 else ("+" if signed and x > 0 else "")
     a = abs(x)
     if a >= 1e9:
         return f"{sign}${a / 1e9:.{decimals}f}B"

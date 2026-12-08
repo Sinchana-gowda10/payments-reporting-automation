@@ -1,4 +1,4 @@
-﻿# --- Data handling ---
+# --- Data handling ---
 # pandas and SQLAlchemy are pinned to established releases: on the development machine a
 # Windows Application Control policy blocked compiled files in newer wheels (pandas 3.1.2,
 # SQLAlchemy 2.1.10). These versions load fine.

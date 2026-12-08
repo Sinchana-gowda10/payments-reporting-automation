@@ -27,7 +27,9 @@ class ExcelStyler:
     def __init__(self, path: Path):
         self.path = Path(path)
         self.brand = load_config()["brand"]
-        self.wb = xlsxwriter.Workbook(str(self.path), {"nan_inf_to_errors": True})
+        # use_future_functions: writes XLOOKUP etc. with the _xlfn prefix Excel 365 expects
+        self.wb = xlsxwriter.Workbook(str(self.path), {"nan_inf_to_errors": True,
+                                                       "use_future_functions": True})
         b, font = self.brand, self.brand["font"]
         base = {"font_name": font, "font_size": 10}
         self.fmt = {
@@ -45,6 +47,10 @@ class ExcelStyler:
             "dec": self.wb.add_format({**base, "num_format": "#,##0.00"}),
             "pct": self.wb.add_format({**base, "num_format": "0.0%"}),            # 0.123 -> 12.3%
             "pct_plain": self.wb.add_format({**base, "num_format": '0.00"%"'}),   # 12.3 -> 12.30%
+            "pct1": self.wb.add_format({**base, "num_format": '0.0"%"'}),         # 12.3 -> 12.3%
+            "signed_pct": self.wb.add_format({**base, "num_format": '+0.0"%";-0.0"%";0.0"%"'}),
+            "signed_pp": self.wb.add_format({**base, "num_format": '+0.0" pp";-0.0" pp";0.0" pp"'}),
+            "signed_money": self.wb.add_format({**base, "num_format": '+$#,##0;-$#,##0;$0'}),
             "date": self.wb.add_format({**base, "num_format": "dd-mmm-yyyy"}),
             "note": self.wb.add_format({**base, "italic": True, "font_size": 9,
                                         "font_color": b["neutral"]}),
@@ -82,9 +88,11 @@ class ExcelStyler:
     def table_sheet(self, name: str, df: pd.DataFrame, status_col: str | None = None,
                     formats: dict[str, str] | None = None, widths: dict[str, int] | None = None,
                     title: str | None = None, ws=None, first_row: int = 0, first_col: int = 0,
-                    table_name: str | None = None, total_row: dict[str, str] | None = None):
-        """Write df as an Excel Table. Returns (worksheet, (first_row, first_col, last_row, last_col))."""
-        formats, widths = formats or {}, widths or {}
+                    table_name: str | None = None, total_row: dict[str, str] | None = None,
+                    formulas: dict[str, str] | None = None):
+        """Write df as an Excel Table. Returns (worksheet, (first_row, first_col, last_row, last_col)).
+        formulas: {column: "=[@Revenue]-[@Budget]"} -> a LIVE calculated column (structured refs)."""
+        formats, widths, formulas = formats or {}, widths or {}, formulas or {}
         ws = ws or self.wb.add_worksheet(name)
         r0 = first_row
         if title:
@@ -103,6 +111,8 @@ class ExcelStyler:
                 f = "date"
             if f:
                 col["format"] = self.fmt[f]
+            if c in formulas:
+                col["formula"] = formulas[c]
             if total_row and c in total_row:
                 col["total_function"] = total_row[c]
             elif total_row and c == df.columns[0]:
