@@ -128,6 +128,10 @@ NUM_RE = re.compile(
     r"(?<![\w.])(?P<cur>\$)?(?P<num>\d[\d,]*(?:\.\d+)?)\s?(?P<suf>%|pp|bps|[KMB]\b|million\b|billion\b|thousand\b)?",
     re.IGNORECASE)
 SCALE = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "billion": 1e9}
+# dates such as "30 Nov 2026" or "Nov 30" are labels, not KPI values -> removed before checking
+DATE_RE = re.compile(r"\b\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b"
+                     r"|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2}\b(?!\s*[%,.]?\d)",
+                     re.IGNORECASE)
 
 
 def _payload_numbers(obj) -> list[float]:
@@ -146,6 +150,7 @@ def _payload_numbers(obj) -> list[float]:
 def extract_numbers(text: str) -> list[dict]:
     """Find numbers in text and convert to their full value ($2.5M -> 2,500,000)."""
     found = []
+    text = DATE_RE.sub(" ", text)
     for mt in NUM_RE.finditer(text):
         raw_num, suf, cur = mt.group("num"), (mt.group("suf") or "").lower(), mt.group("cur")
         value = float(raw_num.replace(",", ""))

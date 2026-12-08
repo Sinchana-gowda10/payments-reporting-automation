@@ -24,6 +24,11 @@ def test_number_check_ignores_years_and_flags_wrong_pp():
     assert [r["verified"] for r in res] == [True, False]
 
 
+def test_number_check_ignores_day_month_dates():
+    res = C.check_numbers("Week to 30 Nov 2026 (due Dec 4): revenue $11.00M.", PAYLOAD)
+    assert [r["text"] for r in res] == ["$11.00M"]          # "30" and "4" are dates, not KPIs
+
+
 def test_privacy_guard_blocks_client_level_data():
     leaky = copy.deepcopy(PAYLOAD)
     leaky["note"] = "biggest client C00150 grew"
