@@ -27,7 +27,7 @@ import pandas as pd
 
 from src import charts
 from src.commentary import generate_commentary
-from src.config import PROJECT_ROOT, load_config, path_from_config
+from src.config import load_config, path_from_config
 from src.db import describe_engine, get_engine
 from src.extract import extract_raw, run_sql
 from src.insights import build_headlines, build_risks
@@ -39,8 +39,15 @@ from src.report_excel import write_management_report
 from src.run_logger import append_run_history, git_commit_hash, setup_logging
 from src.tracker import run_tracker
 from src.transform import build_reporting_model, publish_curated
-from src.validation import (ValidationFailed, enforce_gate, freshness_check, reconcile,
-                            run_quality_checks, sql_tie_out, write_validation_report)
+from src.validation import (
+    ValidationFailed,
+    enforce_gate,
+    freshness_check,
+    reconcile,
+    run_quality_checks,
+    sql_tie_out,
+    write_validation_report,
+)
 
 log = logging.getLogger("run_report")
 

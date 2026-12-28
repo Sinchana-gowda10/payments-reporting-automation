@@ -30,7 +30,7 @@ def load_config(config_path: str | Path | None = None) -> dict:
     load_dotenv(PROJECT_ROOT / ".env")  # puts .env values into os.environ (if file exists)
 
     path = Path(config_path) if config_path else PROJECT_ROOT / "config.yaml"
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
     # Secrets / environment-specific settings come from environment variables.

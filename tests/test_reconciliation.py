@@ -2,8 +2,17 @@
 import pandas as pd
 import pytest
 
-from src.validation import (FAIL, PASS, WARN, ValidationFailed, ValidationOutcome,
-                            enforce_gate, reconcile, sql_tie_out, variance_status)
+from src.validation import (
+    FAIL,
+    PASS,
+    WARN,
+    ValidationFailed,
+    ValidationOutcome,
+    enforce_gate,
+    reconcile,
+    sql_tie_out,
+    variance_status,
+)
 from tests.conftest import make_cube
 
 AS_OF = pd.Timestamp("2026-11-30")

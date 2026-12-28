@@ -1,5 +1,4 @@
 """KPI maths: growth, vs-budget variance, pro-rating, growth contribution, pipeline, margin."""
-import pandas as pd
 import pytest
 
 from src.metrics import compute_metrics, make_kpi, pct_change, rag_status

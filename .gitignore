@@ -20,3 +20,13 @@ __pycache__/
 ~$*
 Thumbs.db
 .DS_Store
+
+# Audit runtime state and logs
+logs/
+data/invoice_lines.csv
+coverage.xml
+.coverage
+junit.xml
+
+# Local assistant/editor settings
+.claude/

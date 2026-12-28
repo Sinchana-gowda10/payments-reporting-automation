@@ -392,7 +392,7 @@ def enforce_gate(outcome: ValidationOutcome, force: bool) -> None:
 
 def write_validation_report(outcome: ValidationOutcome, path: Path, run_info: dict) -> Path:
     """Validation report for reviewers: summary, every check, reconciliation, quarantine."""
-    from src.excel_style import ExcelStyler   # local import keeps this module light for tests
+    from src.excel_style import ExcelStyler  # local import keeps this module light for tests
 
     path.parent.mkdir(parents=True, exist_ok=True)
     checks = outcome.table()[["check_id", "category", "source", "description", "rows_checked",
