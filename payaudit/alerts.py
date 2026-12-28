@@ -56,7 +56,8 @@ def alert_decision(paths: AuditPaths, threshold: int, health_exit_code: int = 0,
         *rows,
         "",
         f"Error: `{meta.get('error_type')}: {meta.get('error_message')}`" if meta.get("error_type") else "",
-        "Next steps: run `python -m payaudit diagnose` (attached as the `diagnose` artifact) and follow the "
+        "Next steps: run `python -m payaudit diagnose` (diagnose.json is in the `audit-reports` artifact) "
+        "and follow the "
         "matching runbook in `docs/runbooks/`.",
     ])
     return {"alert": bool(reasons), "title": f"Audit alert {date}", "reasons": reasons, "mode": mode,
