@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+.claude
+**/__pycache__
+.pytest_cache
+.ruff_cache
+output
+logs
+data/*.db
+data/*.csv
+data/finance_budget.xlsx
+docs
+tests
+*.md
+!README.md
+.env

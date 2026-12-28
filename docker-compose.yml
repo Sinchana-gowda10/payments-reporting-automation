@@ -1,0 +1,36 @@
+# Long-running audit service: runs the audit on a schedule and reports health to Docker.
+#   docker compose up -d --build        start (first run happens immediately)
+#   docker compose ps                   health shows as "healthy" after the first successful run
+#   docker compose run --rm audit diagnose
+#   docker compose down                 stop (volumes keep disputes, history and logs)
+services:
+  audit:
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-local}
+    image: payaudit:local
+    command: ["scheduler"]
+    environment:
+      AUDIT_INTERVAL_SECONDS: "${AUDIT_INTERVAL_SECONDS:-86400}"
+      HEALTH_MAX_AGE_HOURS: "26"
+      HEALTH_MAX_DURATION_SECONDS: "120"
+      HEALTH_MAX_DATA_LAG_DAYS: "3"
+      LOG_RETENTION_DAYS: "14"
+      ARTIFACT_RETENTION_DAYS: "30"
+    volumes:
+      - audit-data:/app/data
+      - audit-output:/app/output
+      - audit-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "scripts/healthcheck.sh"]
+      interval: 15s
+      timeout: 30s
+      start_period: 180s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  audit-data:
+  audit-output:
+  audit-logs:
