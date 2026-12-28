@@ -114,3 +114,53 @@ def tiny_model():
         "close_date": pd.to_datetime(["2026-11-03", "2026-11-20", "2026-11-25", "2027-02-01"])})
     return {"txn": txn, "clients": clients, "cube": cube, "pipeline": pipeline}
 
+
+
+# ----------------------------------------------------------------------------------
+# v2 invoice-audit fixtures
+# ----------------------------------------------------------------------------------
+import copy  # noqa: E402
+
+from payaudit.config import AuditPaths, load_audit_config  # noqa: E402
+
+
+@pytest.fixture()
+def acfg():
+    """Audit config with small injection counts (the tiny fixtures have few clean lines)."""
+    a = copy.deepcopy(load_audit_config())
+    a["invoice_generation"].update(missing_reference=2, currency_mismatch=2, rate_outside_contract=2,
+                                   duplicate_invoices=2)
+    return a
+
+
+@pytest.fixture()
+def audit_paths_tmp(tmp_path):
+    return AuditPaths(invoice_csv=tmp_path / "invoice_lines.csv", output_dir=tmp_path / "audit",
+                      log_dir=tmp_path / "logs")
+
+
+@pytest.fixture()
+def contract_raw(raw_sources):
+    """raw_sources with fees priced exactly on the ACH contract (count x 0.25 + value x 0.2 bps),
+    so only the deliberately bad rows fail the audit."""
+    raw = copy.deepcopy(raw_sources)
+    tx = raw["transactions"]
+    normal = tx["txn_id"].str.match(r"^T0\d\d$")
+    tx.loc[normal, "volume_value"] = 100_000.0 + tx.loc[normal].index * 1000
+    tx.loc[normal, "fee_revenue"] = (tx.loc[normal, "volume_count"] * 0.25
+                                     + tx.loc[normal, "volume_value"] * 0.2 / 10_000).round(2)
+    # keep the 2 exact duplicates exact copies of their (re-priced) originals
+    for dup_idx, orig in zip(tx.index[-2:], ["T000", "T001"]):
+        tx.loc[dup_idx] = tx.loc[tx["txn_id"] == orig].iloc[0].to_numpy()
+    raw["transactions"] = tx
+    return raw
+
+
+def make_line(**kw):
+    """One clean ACH invoice line priced on contract; override any field."""
+    base = {"line_id": "L1", "invoice_id": "INV-202611-C1", "source_txn_id": "T1", "vendor": "Processor ACH-01",
+            "contract_id": "CT-ACH-2025", "client_id": "C1", "product": "ACH", "service_date": "2026-11-05",
+            "volume_count": 100, "volume_value": 50_000.0, "currency": "USD", "applied_item_rate": 0.25,
+            "applied_bps": 0.2, "billed_amount": 26.0, "reference": "PO-C1-ACH"}
+    base.update(kw)
+    return base

@@ -1,0 +1,179 @@
+# =====================================================================
+# audit_rules.yaml — invoice audit & dispute workflow settings.
+# Rules, tolerances, owners, routing and SLAs live here so the audit team
+# can tune them without touching code.  Loaded by payaudit/config.py.
+# =====================================================================
+
+paths:                                  # relative to the project folder; env vars override
+  invoice_csv: "data/invoice_lines.csv"        # PAYAUDIT_INVOICE_CSV
+  output_dir: "output/audit"                   # PAYAUDIT_OUTPUT_DIR
+  log_dir: "logs"                              # PAYAUDIT_LOG_DIR
+
+# Contracted rate card per product: billed = count x per_item + value x bps / 10,000.
+# All contracts are invoiced in USD.
+contract:
+  currency: "USD"
+  rates:
+    ACH:                  {contract_id: "CT-ACH-2025",  vendor: "Processor ACH-01",   per_item: 0.25, bps: 0.2}
+    Wires:                {contract_id: "CT-WIR-2025",  vendor: "Processor WIRE-02",  per_item: 18.0, bps: 0.3}
+    Real-Time Payments:   {contract_id: "CT-RTP-2025",  vendor: "Processor RTP-03",   per_item: 0.60, bps: 1.0}
+    Commercial Cards:     {contract_id: "CT-CRD-2025",  vendor: "Processor CARD-04",  per_item: 0.00, bps: 40.0}
+    FX Payments:          {contract_id: "CT-FXP-2025",  vendor: "Processor FX-05",    per_item: 10.0, bps: 4.0}
+    Liquidity Services:   {contract_id: "CT-LIQ-2025",  vendor: "Processor LIQ-06",   per_item: 25.0, bps: 0.8}
+
+# Invoice-only defects added to the synthetic invoice file (separate seed, so the
+# v1 sources are unchanged).  Counts are exact and are asserted by the tests.
+invoice_generation:
+  seed: 2026
+  missing_reference: 30
+  currency_mismatch: 15
+  wrong_currency: "EUR"
+  rate_outside_contract: 20
+  rate_uplift: 1.15          # applied rate 15% above contract
+  duplicate_invoices: 12
+
+# Severity -> SLA (hours from the moment the dispute is raised)
+sla_hours:
+  CRITICAL: 24
+  HIGH: 72
+  MEDIUM: 120
+  LOW: 240
+
+# Routing: the rule's owner, overridden by amount.
+routing:
+  queues: ["CARRIER/VENDOR", "BUSINESS_TEAM", "AUDITOR"]
+  high_value_threshold: 10000.0   # value at risk >= this -> AUDITOR (second-line review)
+  small_value_threshold: 25.0     # vendor disputes below this -> BUSINESS_TEAM (write-off decision)
+
+# Alerting (scheduled workflow opens a GitHub Issue when breached)
+alerts:
+  critical_disputes_threshold: 25   # new CRITICAL disputes in one run above this -> alert
+
+# ---------------------------------------------------------------------
+# Rules. Evaluated in this order; when a line fails several rules, the
+# dispute is raised under the most severe one (ties: earlier rule wins)
+# and the other failures are recorded on the dispute.
+#   check        evaluator in payaudit/rules.py
+#   tolerance    pct = relative, abs = currency amount (both must be exceeded)
+#   value_basis  variance = |billed - expected|, billed = |billed amount|
+#   reuses       existing validation checks (src/validation.py) the rule is built on
+# ---------------------------------------------------------------------
+rules:
+  - id: AUD-01
+    name: Negative or zero billing
+    description: "Billed amount is negative, or the volume billed is zero/negative"
+    check: reused_quarantine
+    reasons: ["negative/zero value"]
+    reuses: [TXN-05]
+    severity: CRITICAL
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: AUDITOR
+    value_basis: billed
+
+  - id: AUD-02
+    name: Duplicate invoice line
+    description: "Same invoice, reference, product, service date, volumes and amount billed more than once"
+    check: duplicate_invoice
+    reuses: [TXN-01]
+    severity: HIGH
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: CARRIER/VENDOR
+    value_basis: billed
+
+  - id: AUD-03
+    name: Rate outside contract
+    description: "Per-item rate or basis points on the invoice differ from the contracted rate card"
+    check: rate_outside_contract
+    severity: HIGH
+    tolerance: {pct: 0.5, abs: 0.0}
+    owner: CARRIER/VENDOR
+    value_basis: variance
+
+  - id: AUD-04
+    name: Overbilling beyond tolerance
+    description: "Billed amount exceeds the contract-expected amount beyond tolerance"
+    check: overbilling
+    severity: HIGH
+    tolerance: {pct: 0.5, abs: 1.0}
+    owner: CARRIER/VENDOR
+    value_basis: variance
+
+  - id: AUD-05
+    name: Fee outlier
+    description: "Fee far above the product norm (> Q3 + k x IQR, log scale) — likely keying/pricing error"
+    check: reused_outlier
+    reuses: [TXN-09]
+    severity: HIGH
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: AUDITOR
+    value_basis: variance
+
+  - id: AUD-06
+    name: Currency mismatch
+    description: "Invoice currency differs from the contract currency"
+    check: currency_mismatch
+    severity: MEDIUM
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: CARRIER/VENDOR
+    value_basis: billed
+
+  - id: AUD-07
+    name: Underbilling beyond tolerance
+    description: "Billed amount below the contract-expected amount beyond tolerance (revenue leakage)"
+    check: underbilling
+    severity: MEDIUM
+    tolerance: {pct: 0.5, abs: 1.0}
+    owner: BUSINESS_TEAM
+    value_basis: variance
+
+  - id: AUD-08
+    name: Incomplete invoice line
+    description: "Key field missing (client, product, date, amount) or product outside the catalogue"
+    check: reused_quarantine
+    reasons: ["null key field", "invalid product", "conflicting txn_id"]
+    reuses: [TXN-02, TXN-03, TXN-04]
+    severity: MEDIUM
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: AUDITOR
+    value_basis: billed
+
+  - id: AUD-09
+    name: Unknown customer
+    description: "Billed client is not in the client master"
+    check: reused_quarantine
+    reasons: ["orphan client_id"]
+    reuses: [TXN-08]
+    severity: MEDIUM
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: BUSINESS_TEAM
+    value_basis: billed
+
+  - id: AUD-10
+    name: Invalid service date
+    description: "Service date is not a real date, or is in the future"
+    check: reused_quarantine
+    reasons: ["invalid date", "future date"]
+    reuses: [TXN-06, TXN-07]
+    severity: MEDIUM
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: AUDITOR
+    value_basis: billed
+
+  - id: AUD-11
+    name: Missing reference
+    description: "Invoice line has no purchase-order / contract reference"
+    check: missing_reference
+    severity: LOW
+    tolerance: {pct: 0.0, abs: 0.0}
+    owner: BUSINESS_TEAM
+    value_basis: billed
+
+  - id: AUD-12
+    name: Billed vs ledger variance
+    description: "Billed fee revenue vs finance-ledger actuals by month x segment beyond tolerance (REC-01)"
+    check: ledger_reconciliation
+    reuses: [REC-01]
+    severity: HIGH
+    tolerance: {pct: 1.0, abs: 0.0}
+    owner: BUSINESS_TEAM
+    value_basis: variance

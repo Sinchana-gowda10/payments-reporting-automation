@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -398,10 +397,19 @@ def main(reset_tracker: bool = False) -> dict:
         make_tracker(as_of).to_excel(tracker_path, index=False, sheet_name="actions")
         log.info("Wrote action tracker -> %s", tracker_path)
 
+    # ---- source 4 (v2): invoice lines for the invoice audit, from the RAW transactions.
+    # Uses its own seed, so everything above is byte-for-byte unchanged.
+    from payaudit.config import audit_paths, load_audit_config
+    from payaudit.invoices import write_invoice_lines
+    acfg = load_audit_config()
+    invoice_info = write_invoice_lines(tx_raw, acfg, audit_paths(acfg).invoice_csv,
+                                       set(clients_raw["client_id"].dropna().astype(str)))
+
     summary = {"clients": len(clients_raw), "transactions": len(tx_raw),
                "pipeline": len(pipe_raw), "finance_rows": len(finance),
                "injected_issues": issues, "outlier_txn_ids": outlier_ids,
-               "reconciliation_break": break_info}
+               "reconciliation_break": break_info,
+               "invoice_lines": {k: v for k, v in invoice_info.items() if k != "rate_line_ids"}}
     log.info("Injected issues: %s", issues)
     log.info("Reconciliation break: %s", break_info)
     return summary
