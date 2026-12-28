@@ -247,5 +247,10 @@ def test_alert_decision(audit_paths_tmp):
     forced = alert_decision(audit_paths_tmp, threshold=0, mode="forced-alert")
     assert forced["alert"] and "5 new CRITICAL disputes > threshold 0" in forced["reasons"][0]
     assert forced["title"].startswith("Audit alert ") and "| New CRITICAL disputes | 5 |" in forced["markdown"]
+    known_only = meta(critical_new=0, critical_in_run=20)          # re-run: backlog only, no new CRITICAL
+    write_meta(audit_paths_tmp, known_only)
+    assert alert_decision(audit_paths_tmp, threshold=0)["alert"] is False
+    drill = alert_decision(audit_paths_tmp, threshold=0, mode="forced-alert")
+    assert drill["alert"] and "forced-alert drill (20 CRITICAL" in drill["reasons"][-1]
     unhealthy = alert_decision(audit_paths_tmp, threshold=25, health_exit_code=1)
     assert unhealthy["alert"] and "healthcheck failed" in unhealthy["reasons"][0]

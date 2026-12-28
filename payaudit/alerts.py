@@ -1,7 +1,9 @@
 """Alert decision for scheduled runs.
 
 An alert is raised when the healthcheck failed, the run failed, or the run raised more new
-CRITICAL disputes than the threshold.  The markdown body is what the scheduled workflow
+CRITICAL disputes than the threshold (new ones only, so a known backlog does not re-alert daily;
+the backlog is covered by the SLA report).  Mode "forced-alert" always alerts: it is the drill
+that proves the alert path end to end.  The markdown body is what the scheduled workflow
 posts as the GitHub Issue "Audit alert <date>".
 """
 from __future__ import annotations
@@ -25,6 +27,9 @@ def alert_decision(paths: AuditPaths, threshold: int, health_exit_code: int = 0,
                                                          else ""))
     if critical > threshold:
         reasons.append(f"{critical} new CRITICAL disputes > threshold {threshold}")
+    if mode == "forced-alert":
+        reasons.append(f"forced-alert drill ({int(meta.get('critical_in_run', 0) or 0)} CRITICAL disputes open "
+                       f"in this run, threshold overridden to {threshold})")
 
     def row(metric, value, limit, breached):
         return f"| {metric} | {value} | {limit} | {'**BREACH**' if breached else 'ok'} |"
@@ -33,6 +38,7 @@ def alert_decision(paths: AuditPaths, threshold: int, health_exit_code: int = 0,
         row("Run status", status, "SUCCESS", status != "SUCCESS"),
         row("Healthcheck exit code", health_exit_code, "0", health_exit_code != 0),
         row("New CRITICAL disputes", critical, f"<= {threshold}", critical > threshold),
+        row("CRITICAL disputes in run (incl. known)", meta.get("critical_in_run", "–"), "–", False),
         row("Disputes in run", meta.get("disputes_in_run", "–"), "–", False),
         row("Value at risk", f"${float(meta.get('value_at_risk', 0) or 0):,.2f}", "–", False),
         row("SLA breaches (open, past due)", sla.get("breached", "–"), "–", bool(sla.get("breached"))),
